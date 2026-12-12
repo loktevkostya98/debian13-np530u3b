@@ -23,3 +23,28 @@ curl -fsSL https://raw.githubusercontent.com/loktevkostya98/debian13-np530u3b/ma
 - ufw с открытым KDE Connect
 - софт: git, htop/btop, LibreOffice (RU), VLC, Timeshift, GParted, Krita, Firefox ESR и др.
 - репозитории VS Code и Google Chrome, Flatpak + Flathub
+
+## Плюшки: терминал и тюнинг (`extras.sh`)
+
+Запускать после `install.sh`, тоже через sudo из-под обычного пользователя:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/loktevkostya98/debian13-np530u3b/main/extras.sh | sudo bash
+```
+
+Всё сразу одной строкой:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/loktevkostya98/debian13-np530u3b/main/install.sh | sudo bash && curl -fsSL https://raw.githubusercontent.com/loktevkostya98/debian13-np530u3b/main/extras.sh | sudo bash
+```
+
+Отключаемые части: `WITH_FONT=0`, `WITH_KDE_TWEAKS=0`, `WITH_SYSTEM_EXTRAS=0`.
+
+- zsh по умолчанию: автоподсказки, подсветка синтаксиса, история 50к, умное дополнение
+- starship (промпт), fzf (Ctrl+R / Ctrl+T), zoxide (`z папка`), FiraCode Nerd Font
+- eza, bat, fd, ripgrep, delta, lazygit, ncdu, duf, btop, fastfetch, neovim, tmux
+- алиасы: `ll`, `lt`, `lg`, `upd` (обновить всё), `clean`, `ports`, `myip`, `extract`, `mkcd`
+- конфиги git (delta, rebase, алиасы), tmux (мышь, `|` и `-` для сплита), nvim, профиль Konsole
+- тюнинг KDE: отключён индексатор Baloo, анимации быстрее
+- earlyoom, автообновления безопасности, быстрее выключение, SMART-мониторинг SSD
+- старый `~/.zshrc` сохраняется как `~/.zshrc.bak-pre-extras`
