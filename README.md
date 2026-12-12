@@ -48,3 +48,25 @@ curl -fsSL https://raw.githubusercontent.com/loktevkostya98/debian13-np530u3b/ma
 - тюнинг KDE: отключён индексатор Baloo, анимации быстрее
 - earlyoom, автообновления безопасности, быстрее выключение, SMART-мониторинг SSD
 - старый `~/.zshrc` сохраняется как `~/.zshrc.bak-pre-extras`
+
+## Плюшки 2: Android, Docker, игры, обучалка, оформление (`extras2.sh`)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/loktevkostya98/debian13-np530u3b/main/extras2.sh | sudo bash
+```
+
+Всё одной строкой (три скрипта подряд):
+
+```bash
+for s in install extras extras2; do curl -fsSL https://raw.githubusercontent.com/loktevkostya98/debian13-np530u3b/main/$s.sh | sudo bash || break; done
+```
+
+Отключаемые части: `WITH_ANDROID=0`, `WITH_DOCKER=0`, `WITH_GAMES=0`, `WITH_BACKUPS=0`, `WITH_LEARN=0`, `WITH_LOOKS=0`, `WAYDROID_GAPPS=0`.
+
+- **APK:** Waydroid (Android в контейнере), команда `apk-install файл.apk`, двойной клик по .apk, `waydroid-arm` для ARM-приложений. Нужна Wayland-сессия Plasma
+- **AppImage:** libfuse + Gear Lever
+- **Docker** + docker-compose (пользователь добавляется в группу docker)
+- **Игры:** Steam, Wine + winetricks, gamemode, mangohud
+- **Бэкапы:** Timeshift, еженедельные снапшоты системы (без /home, Docker и Waydroid), хранится 3 последних
+- **Обучалка (RU):** Thonny, KTurtle, папка `~/Обучение` со ссылками на учебники и курсы на русском
+- **Оформление:** Papirus, Kvantum, темы Layan / Orchis / WhiteSur, шрифты Inter / JetBrains Mono / Roboto, обои в `~/Pictures/Wallpapers`, Variety, "Картинка дня" в настройках обоев KDE
