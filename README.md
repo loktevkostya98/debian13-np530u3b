@@ -1,91 +1,102 @@
 # debian13-np530u3b
 
-Пост-установочный скрипт для Samsung NP530U3B (Intel i3, 8 ГБ, SATA SSD) на Debian 13 + KDE Plasma.
+Пост-установка Samsung NP530U3B (Ivy Bridge, Intel HD 4000, SATA SSD) на Debian 13 + KDE Plasma.
+Питание, репозитории, темы, обои, zsh.
 
-## Установка одной командой
+## Одна команда из zsh
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/loktevkostya98/debian13-np530u3b/main/install.sh | sudo bash
+Из обычного пользователя, не из root и не из `sudo -i`:
+
+```zsh
+curl -fsSL https://raw.githubusercontent.com/loktevkostya98/debian13-np530u3b/main/setup.zsh -o /tmp/np530-setup.zsh && sudo zsh /tmp/np530-setup.zsh
 ```
 
-Без Chrome / VS Code / flatpak-приложений:
+Если `zsh` ещё не стоит:
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/loktevkostya98/debian13-np530u3b/main/install.sh | sudo WITH_CHROME=0 WITH_VSCODE=0 WITH_FLATPAK_APPS=0 bash
+```zsh
+sudo apt-get update && sudo apt-get install -y zsh curl ca-certificates && curl -fsSL https://raw.githubusercontent.com/loktevkostya98/debian13-np530u3b/main/setup.zsh -o /tmp/np530-setup.zsh && sudo zsh /tmp/np530-setup.zsh
 ```
 
-## Что делает
+`setup.zsh` по очереди гоняет `install.sh`, `power.sh`, `extras.sh`, `extras2.sh`.
+По умолчанию заряд режется примерно до 80% (`BATTERY_LIMIT=1`), чтобы старая батарея не пухла на зарядке.
+
+Легче, без Chrome / VS Code / Android / Steam / Docker:
+
+```zsh
+curl -fsSL https://raw.githubusercontent.com/loktevkostya98/debian13-np530u3b/main/setup.zsh -o /tmp/np530-setup.zsh && sudo WITH_CHROME=0 WITH_VSCODE=0 WITH_ANDROID=0 WITH_GAMES=0 WITH_DOCKER=0 zsh /tmp/np530-setup.zsh
+```
+
+Заряд до 100%:
+
+```zsh
+curl -fsSL https://raw.githubusercontent.com/loktevkostya98/debian13-np530u3b/main/setup.zsh -o /tmp/np530-setup.zsh && sudo BATTERY_LIMIT=0 zsh /tmp/np530-setup.zsh
+```
+
+После скрипта: `sudo reboot`, затем `np530-power`.
+
+Не качай скрипт через `curl | sudo zsh`. sudo съест пароль из того же stdin, что и скрипт, и установка молча сломается.
+
+## Что делает install.sh
 
 - включает contrib / non-free / non-free-firmware, обновляет систему
 - микрокод Intel, прошивки Wi-Fi (Atheros / Intel / Broadcom), Bluetooth
 - Intel HD Graphics: mesa, VA-API (i965), intel-gpu-tools
-- TLP + thermald (батарея и нагрев), fstrim.timer, zram (zstd), swappiness=10
+- TLP + thermald, fstrim.timer, zram (zstd), swappiness=10
 - ufw с открытым KDE Connect
 - софт: git, htop/btop, LibreOffice (RU), VLC, Timeshift, GParted, Krita, Firefox ESR и др.
 - репозитории VS Code и Google Chrome, Flatpak + Flathub
+- `setup.zsh` дополнительно подключает `trixie-backports` (pin 100, само ничего не обновляет)
 
-## Плюшки: терминал и тюнинг (`extras.sh`)
-
-Запускать после `install.sh`, тоже через sudo из-под обычного пользователя:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/loktevkostya98/debian13-np530u3b/main/extras.sh | sudo bash
-```
-
-Всё сразу одной строкой:
+Отдельный запуск:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/loktevkostya98/debian13-np530u3b/main/install.sh | sudo bash && curl -fsSL https://raw.githubusercontent.com/loktevkostya98/debian13-np530u3b/main/extras.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/loktevkostya98/debian13-np530u3b/main/install.sh -o /tmp/np530-install.sh && sudo bash /tmp/np530-install.sh
 ```
+
+Без Chrome / VS Code / flatpak-приложений: `sudo WITH_CHROME=0 WITH_VSCODE=0 WITH_FLATPAK_APPS=0 bash /tmp/np530-install.sh`.
+
+## Питание и чипсет (`power.sh`)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/loktevkostya98/debian13-np530u3b/main/power.sh -o /tmp/np530-power.sh && sudo bash /tmp/np530-power.sh
+```
+
+Опции: `BATTERY_LIMIT=1` (лимит ~80%), `PCIE_ASPM_FORCE=1` (в GRUB, на части BIOS вешает загрузку — по умолчанию выключено), `BT_OFF=1`. Части: `WITH_DRIVERS=0`, `WITH_POWER=0`.
+
+Под этот ноут:
+
+- i915: `enable_rc6=1`, `enable_fbc=1`, `enable_psr=0`. На HD 4000 RC6 даёт основной выигрыш. Если после ребута мерцает картинка — убери `i915.enable_fbc=1` из `/etc/default/grub` и `sudo update-grub`
+- TLP: турбо выключен на батарее, governor под `intel_pstate` или `schedutil`, SATA `med_power_with_dipm`, ASPM powersave на батарее, runtime PM не трогает i915 (на этом GPU ломает сон)
+- если в backports есть `tlp-pd`, слайдер питания KDE крутит профили TLP, а не `power-profiles-daemon` (он сносится, они конфликтуют)
+- thermald, реже сбрасывать кэш на диск, крышка = suspend
+- `samsung_laptop`: если DMI не совпал, модуль грузится с `force=1`. На батарее `performance_level=silent`, от сети `normal`. Лимит заряда, если `BATTERY_LIMIT=1`
+- `np530-power` показывает governor, турбо, RC6, SATA, ASPM, износ батареи и потребление в ваттах
+- гибернация не работает: swap только в zram
+
+На батарее, тусклый экран, простой: обычно 6–9 Вт, если батарея ещё живая.
+
+## Плюшки: терминал (`extras.sh`)
 
 Отключаемые части: `WITH_FONT=0`, `WITH_KDE_TWEAKS=0`, `WITH_SYSTEM_EXTRAS=0`.
 
-- zsh по умолчанию: автоподсказки, подсветка синтаксиса, история 50к, умное дополнение
-- starship (промпт), fzf (Ctrl+R / Ctrl+T), zoxide (`z папка`), FiraCode Nerd Font
+- zsh по умолчанию: автоподсказки, подсветка синтаксиса, история 50к
+- starship, fzf (Ctrl+R / Ctrl+T), zoxide (`z папка`), FiraCode Nerd Font
 - eza, bat, fd, ripgrep, delta, lazygit, ncdu, duf, btop, fastfetch, neovim, tmux
-- алиасы: `ll`, `lt`, `lg`, `upd` (обновить всё), `clean`, `ports`, `myip`, `extract`, `mkcd`
-- конфиги git (delta, rebase, алиасы), tmux (мышь, `|` и `-` для сплита), nvim, профиль Konsole
-- тюнинг KDE: отключён индексатор Baloo, анимации быстрее
-- earlyoom, автообновления безопасности, быстрее выключение, SMART-мониторинг SSD
+- алиасы: `ll`, `lt`, `lg`, `upd`, `clean`, `ports`, `myip`, `extract`, `mkcd`
+- конфиги git (delta), tmux, nvim, профиль Konsole `Plushki`
+- Baloo выключен, анимации быстрее
+- earlyoom, автообновления безопасности, быстрее выключение, SMART
 - старый `~/.zshrc` сохраняется как `~/.zshrc.bak-pre-extras`
 
-## Плюшки 2: Android, Docker, игры, обучалка, оформление (`extras2.sh`)
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/loktevkostya98/debian13-np530u3b/main/extras2.sh | sudo bash
-```
-
-Всё одной строкой (три скрипта подряд):
-
-```bash
-for s in install extras extras2; do curl -fsSL https://raw.githubusercontent.com/loktevkostya98/debian13-np530u3b/main/$s.sh | sudo bash || break; done
-```
+## Плюшки 2: Android, Docker, игры, оформление (`extras2.sh`)
 
 Отключаемые части: `WITH_ANDROID=0`, `WITH_DOCKER=0`, `WITH_GAMES=0`, `WITH_BACKUPS=0`, `WITH_LEARN=0`, `WITH_LOOKS=0`, `WAYDROID_GAPPS=0`.
 
-- **APK:** Waydroid (Android в контейнере), команда `apk-install файл.apk`, двойной клик по .apk, `waydroid-arm` для ARM-приложений. Нужна Wayland-сессия Plasma
-- **AppImage:** libfuse + Gear Lever
-- **Docker** + docker-compose (пользователь добавляется в группу docker)
-- **Игры:** Steam, Wine + winetricks, gamemode, mangohud
-- **Бэкапы:** Timeshift, еженедельные снапшоты системы (без /home, Docker и Waydroid), хранится 3 последних
-- **Обучалка (RU):** Thonny, KTurtle, папка `~/Обучение` со ссылками на учебники и курсы на русском
-- **Оформление:** Papirus, Kvantum, темы Layan / Orchis / WhiteSur, шрифты Inter / JetBrains Mono / Roboto, обои в `~/Pictures/Wallpapers`, Variety, "Картинка дня" в настройках обоев KDE
-
-## Питание и драйверы чипсета (`power.sh`)
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/loktevkostya98/debian13-np530u3b/main/power.sh | sudo bash
-```
-
-Опции (по умолчанию выключены): `BATTERY_LIMIT=1` (лимит заряда ~80% через samsung-laptop), `PCIE_ASPM_FORCE=1` (`pcie_aspm=force` в GRUB, на части BIOS вешает систему), `BT_OFF=1` (Bluetooth выключен при старте). Отключить части: `WITH_DRIVERS=0`, `WITH_POWER=0`.
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/loktevkostya98/debian13-np530u3b/main/power.sh | sudo BATTERY_LIMIT=1 BT_OFF=1 bash
-```
-
-- в Linux драйверы чипсета это модули ядра: скрипт подгружает SMBus (i2c-i801), датчики (coretemp), картридер, USB, звук, ставит прошивки и микрокод
-- показывает PCI-устройства без драйвера и прошивки, которые ядро не нашло
-- TLP-профиль под этот ноут: governor, SATA DIPM, ASPM, runtime PM, USB, Wi-Fi и звук на батарее
-- thermald, sysctl (меньше пробуждений диска), поведение крышки
-- `np530-power`: проверка governor, SATA, ASPM, RC6, износа батареи и потребления в ваттах
-- гибернация не работает: swap только в zram
+- Waydroid, команда `apk-install файл.apk`, двойной клик по .apk, `waydroid-arm`. Нужна сессия Plasma (Wayland)
+- AppImage: libfuse + Gear Lever
+- Docker + docker-compose (группа `docker` = по сути root, заработает после перелогина)
+- Steam, Wine, gamemode, mangohud
+- Timeshift, 3 последних недельных снимка системы, `/home` не входит
+- `~/Обучение` со ссылками на русские учебники, Thonny, KTurtle
+- Papirus-Dark, Kvantum, темы Layan / Orchis / WhiteSur, шрифты Inter / JetBrains Mono / Roboto
+- обои в `~/Pictures/Wallpapers` (системные + WhiteSur), Variety

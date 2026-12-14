@@ -99,8 +99,11 @@ $APT install \
   firefox-esr firefox-esr-l10n-ru \
   fonts-noto fonts-noto-color-emoji fonts-liberation2 fonts-firacode \
   ufw \
-  usb-modeswitch \
-  ttf-mscorefonts-installer
+  usb-modeswitch
+# mscorefonts качает установщик с SourceForge и спрашивает EULA. Не в общем списке:
+# если SourceForge лежит, остальной софт всё равно ставится.
+echo "ttf-mscorefonts-installer msttcorefonts/accepted-mscorefonts-eula select true" | debconf-set-selections || true
+apt-get install -y ttf-mscorefonts-installer || warn "mscorefonts не встали, это не критично"
 sensors-detect --auto >/dev/null 2>&1 || true
 
 # Firewall: закрыть входящие, открыть KDE Connect
