@@ -70,3 +70,22 @@ for s in install extras extras2; do curl -fsSL https://raw.githubusercontent.com
 - **Бэкапы:** Timeshift, еженедельные снапшоты системы (без /home, Docker и Waydroid), хранится 3 последних
 - **Обучалка (RU):** Thonny, KTurtle, папка `~/Обучение` со ссылками на учебники и курсы на русском
 - **Оформление:** Papirus, Kvantum, темы Layan / Orchis / WhiteSur, шрифты Inter / JetBrains Mono / Roboto, обои в `~/Pictures/Wallpapers`, Variety, "Картинка дня" в настройках обоев KDE
+
+## Питание и драйверы чипсета (`power.sh`)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/loktevkostya98/debian13-np530u3b/main/power.sh | sudo bash
+```
+
+Опции (по умолчанию выключены): `BATTERY_LIMIT=1` (лимит заряда ~80% через samsung-laptop), `PCIE_ASPM_FORCE=1` (`pcie_aspm=force` в GRUB, на части BIOS вешает систему), `BT_OFF=1` (Bluetooth выключен при старте). Отключить части: `WITH_DRIVERS=0`, `WITH_POWER=0`.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/loktevkostya98/debian13-np530u3b/main/power.sh | sudo BATTERY_LIMIT=1 BT_OFF=1 bash
+```
+
+- в Linux драйверы чипсета это модули ядра: скрипт подгружает SMBus (i2c-i801), датчики (coretemp), картридер, USB, звук, ставит прошивки и микрокод
+- показывает PCI-устройства без драйвера и прошивки, которые ядро не нашло
+- TLP-профиль под этот ноут: governor, SATA DIPM, ASPM, runtime PM, USB, Wi-Fi и звук на батарее
+- thermald, sysctl (меньше пробуждений диска), поведение крышки
+- `np530-power`: проверка governor, SATA, ASPM, RC6, износа батареи и потребления в ваттах
+- гибернация не работает: swap только в zram
